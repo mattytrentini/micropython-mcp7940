@@ -205,6 +205,16 @@ class TestMcp(unittest.TestCase):
         self.assertEqual(known_leap_years, leap_years)
         print(len(known_leap_years), len(leap_years))
 
+    def test_read_month_with_leap_year_flag(self):
+        i2c_tester = I2CTester()
+        mcp = mcp7940.MCP7940(i2c_tester)
+
+        # RTCMTH bit 5 is LPYR. Bit 4 is still needed for October to December.
+        for month, expected, weekday in [(0x22, 2, 3), (0x32, 12, 6)]:
+            registers = bytes([0x80, 0, 0, weekday + 1, 0x29, month, 0x24])
+            i2c_tester.writeto_mem(mcp.ADDRESS, mcp.RTCSEC, registers)
+            self.assertEqual(mcp.time, (2024, expected, 29, 0, 0, 0, weekday, 0))
+
     def test_set_time(self):
         i2c_tester = I2CTester()
         mcp = mcp7940.MCP7940(i2c_tester)
